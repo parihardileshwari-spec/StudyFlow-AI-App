@@ -48,6 +48,75 @@ interface AssistantScreenProps {
 
 type AIMode = 'chat' | 'timetable' | 'prioritize' | 'revision';
 
+function renderInlineMarkdown(text: string) {
+  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return tokens.map((token, index) => {
+    if (token.startsWith('**') && token.endsWith('**')) {
+      return <strong key={index} className="font-semibold">{token.slice(2, -2)}</strong>;
+    }
+    if (token.startsWith('*') && token.endsWith('*')) {
+      return <em key={index}>{token.slice(1, -1)}</em>;
+    }
+    if (token.startsWith('`') && token.endsWith('`')) {
+      return <code key={index} className="px-1 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[0.92em]">{token.slice(1, -1)}</code>;
+    }
+    return token;
+  });
+}
+
+function MarkdownMessage({ text }: { text: string }) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const blocks: React.ReactNode[] = [];
+  let paragraph: string[] = [];
+  let listItems: string[] = [];
+  let listKind: 'ul' | 'ol' | null = null;
+
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      blocks.push(<p key={`p-${blocks.length}`} className="my-2 first:mt-0 last:mb-0">{renderInlineMarkdown(paragraph.join(' '))}</p>);
+      paragraph = [];
+    }
+  };
+  const flushList = () => {
+    if (!listItems.length || !listKind) return;
+    const items = listItems.map((item, i) => <li key={i} className="pl-0.5">{renderInlineMarkdown(item)}</li>);
+    blocks.push(listKind === 'ol'
+      ? <ol key={`ol-${blocks.length}`} className="my-2 list-decimal pl-5 space-y-1">{items}</ol>
+      : <ul key={`ul-${blocks.length}`} className="my-2 list-disc pl-5 space-y-1">{items}</ul>);
+    listItems = [];
+    listKind = null;
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) { flushParagraph(); flushList(); continue; }
+    if (/^([-*_])\1\1+$/.test(line)) { flushParagraph(); flushList(); blocks.push(<hr key={`hr-${blocks.length}`} className="my-3 border-slate-300/70 dark:border-slate-600/70" />); continue; }
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      flushParagraph(); flushList();
+      const level = heading[1].length;
+      const cls = level === 1 ? 'text-lg font-bold mt-3 mb-1' : level === 2 ? 'text-base font-bold mt-3 mb-1' : 'text-sm font-semibold mt-2 mb-1';
+      blocks.push(<div key={`h-${blocks.length}`} className={cls}>{renderInlineMarkdown(heading[2])}</div>);
+      continue;
+    }
+    const bullet = line.match(/^[-*+]\s+(.+)$/);
+    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+    if (bullet || numbered) {
+      flushParagraph();
+      const nextKind = numbered ? 'ol' : 'ul';
+      if (listKind && listKind !== nextKind) flushList();
+      listKind = nextKind;
+      listItems.push((bullet || numbered)![1]);
+      continue;
+    }
+    flushList();
+    paragraph.push(line);
+  }
+  flushParagraph();
+  flushList();
+  return <div className="text-sm leading-7 break-words">{blocks}</div>;
+}
+
 export function AssistantScreen({
   data,
   now,
@@ -419,7 +488,7 @@ export function AssistantScreen({
                         className="max-h-48 rounded-lg object-contain"
                       />
                     )}
-                    <div className="whitespace-pre-wrap">{msg.text || (streaming ? '...' : '')}</div>
+                    <div>{msg.text ? <MarkdownMessage text={msg.text} /> : (streaming ? <span className="inline-flex items-center gap-2 text-slate-500"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Thinking…</span> : null)}</div>
                     {msg.actions && msg.actions.length > 0 && (
                       <div className="pt-2 border-t border-slate-200/60 dark:border-[#243035] space-y-1">
                         {msg.actions.map((act, idx) => (
