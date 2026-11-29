@@ -15,6 +15,29 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      #studyflow-boot-screen {
+        position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center;
+        background: radial-gradient(ellipse at 50% 38%, #172923 0%, #0b1110 48%, #080b0b 100%);
+        color: #f8fafc; font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        opacity: 1; visibility: visible; transition: opacity .35s ease, visibility .35s ease;
+      }
+      #studyflow-boot-screen.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+      .boot-card { width: min(86vw, 340px); text-align: center; }
+      .boot-mark {
+        width: 62px; height: 62px; margin: 0 auto 18px; display: grid; place-items: center;
+        border-radius: 20px; background: linear-gradient(145deg, #34d399, #059669);
+        color: #052e25; font-size: 30px; font-weight: 800; box-shadow: 0 12px 42px #10b98135;
+      }
+      .boot-title { font-size: 25px; font-weight: 800; letter-spacing: -.8px; }
+      .boot-title span { color: #34d399; }
+      .boot-subtitle { margin-top: 9px; color: #a7b7b0; font-size: 12px; }
+      .boot-track { height: 4px; margin: 28px 0 12px; overflow: hidden; border-radius: 9px; background: #26332e; }
+      .boot-progress { width: 38%; height: 100%; border-radius: inherit; background: #34d399; animation: boot-slide 1.35s ease-in-out infinite; }
+      .boot-caption { color: #81948b; font-size: 10px; letter-spacing: .4px; }
+      @keyframes boot-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(270%); } }
+      @media (prefers-reduced-motion: reduce) { .boot-progress { animation: none; width: 100%; } }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -23,6 +46,15 @@
     />
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-[#0A0D0E] dark:text-slate-100 antialiased">
+    <div id="studyflow-boot-screen" role="status" aria-live="polite">
+      <div class="boot-card">
+        <div class="boot-mark">S</div>
+        <div class="boot-title">StudyFlow <span>AI</span></div>
+        <div class="boot-subtitle">Preparing your study workspace</div>
+        <div class="boot-track"><div class="boot-progress"></div></div>
+        <div class="boot-caption">Loading your workspace…</div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
