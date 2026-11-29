@@ -29,6 +29,15 @@ const SCREEN_TITLES: Record<ScreenName, string> = {
 };
 
 export default function App() {
+  // Remove the static HTML boot screen only after React has mounted the app.
+  useEffect(() => {
+    const bootScreen = document.getElementById('studyflow-boot-screen');
+    if (!bootScreen) return;
+    bootScreen.classList.add('is-hidden');
+    const timeout = window.setTimeout(() => bootScreen.remove(), 400);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
   const api = useAppData();
   const [screen, setScreen] = useState<ScreenName>('home');
   const [now, setNow] = useState<Date>(() => new Date());
@@ -445,4 +454,5 @@ export default function App() {
       )}
     </div>
   );
-}
+      }
+        
